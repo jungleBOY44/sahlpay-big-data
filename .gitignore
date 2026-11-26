@@ -1,0 +1,13 @@
+# données générées (reproductibles avec producer.py) — merchants.json et fraud_ground_truth.json sont versionnés
+data/transactions_history.jsonl
+spark-events/*
+!spark-events/.gitkeep
+results/*
+!results/.gitkeep
+graphx/target/
+graphx/project/target/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.env
+.claude/settings.local.json

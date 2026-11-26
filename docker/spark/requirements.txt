@@ -1,0 +1,8 @@
+jupyterlab==4.2.5
+jupytext==1.16.4
+kafka-python==2.0.2
+pandas==2.2.3
+pyarrow==17.0.0
+numpy==1.26.4
+matplotlib==3.9.2
+networkx==3.3
