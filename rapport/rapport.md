@@ -1,6 +1,6 @@
 # Rapport — Plateforme Big Data SahlPay
 
-*Écosystème Big Data 2 — 5ème année EMSI — Binôme : NOM 1, NOM 2*
+*Écosystème Big Data 2 — 5ème année EMSI — Binôme : Haddi Laachir, Doae Malak Moumen*
 
 > Brouillon : les passages `[CAPTURE …]` et `[À COMPLÉTER …]` sont à remplacer par vos captures et vos mesures
 > (fichiers produits dans `results/`). Objectif : 10 pages maximum en PDF.

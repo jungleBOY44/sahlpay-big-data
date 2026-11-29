@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SahlPay — Rapport Jalon 1</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#1b1f24; --muted:#5b6470; --accent:#1f4e8c; --rule:#d5dbe3; --code:#f4f6f9; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.2pt; line-height: 1.42; color: var(--ink); background:#fff; margin:0; }
+  h1 { font-size: 19pt; margin: 0 0 2mm; color: var(--accent); }
+  h2 { font-size: 13.5pt; color: var(--accent); border-bottom: 1.5px solid var(--accent); padding-bottom: 1mm; margin: 6mm 0 2.5mm; break-after: avoid; }
+  h2.newpage { break-before: page; margin-top: 0; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2mm; text-align: justify; }
+  ul, ol { margin: 0 0 2mm; padding-left: 5.5mm; }
+  li { margin-bottom: .6mm; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.9pt; background: var(--code); padding: 0 1px; border-radius: 2px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; line-height: 1.3; background: var(--code); border-left: 3px solid var(--accent); padding: 2mm 3mm; margin: 0 0 2.5mm; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  pre b { color: #b3261e; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 2.5mm; font-size: 9pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 1mm 1.8mm; text-align: left; vertical-align: top; }
+  th { background: #eaf0f7; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 600; background: #f6f8fb; }
+  figure { margin: 2mm 0 3.5mm; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid var(--rule); }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1mm; }
+  .cover { border-bottom: 1px solid var(--rule); padding-bottom: 3mm; margin-bottom: 3mm; }
+  .meta { color: var(--muted); font-size: 9.5pt; }
+  .meta b { color: var(--ink); }
+  .two { display: flex; gap: 4mm; align-items: flex-start; }
+  .two > * { flex: 1; min-width: 0; }
+  .two p { text-align: left; }
+  .note { background: #f3f7fc; border: 1px solid #cfdcec; padding: 2mm 3mm; border-radius: 2px; margin: 0 0 2.5mm; font-size: 9.4pt; }
+  .kpi { display: flex; gap: 3mm; margin: 0 0 3mm; }
+  .kpi div { flex: 1; border: 1px solid var(--rule); border-radius: 2px; padding: 1.5mm 2.5mm; }
+  .kpi b { display: block; font-size: 13pt; color: var(--accent); }
+  .kpi span { font-size: 8.4pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>SahlPay — Rapport du Jalon 1 (Parties 1 à 3 : traitement batch)</h1>
+  <div class="meta">
+    Projet Écosystème Big Data 2 — 5<sup>e</sup> année EMSI — Année universitaire 2026–2027<br>
+    <b>Binôme :</b> Haddi Laachir — Doae Malak Moumen<br>
+    <b>Dépôt Git :</b> https://github.com/jungleBOY44/sahlpay-big-data (code, <code>docker-compose.yml</code>, README de lancement)
+  </div>
+</div>
+
+<div class="kpi">
+  <div><b>Spark 3.5.3</b><span>Master + 2 Workers standalone, <code>defaultParallelism</code> = 4</span></div>
+  <div><b>50 000</b><span>événements d'historique, 49 011 après dédoublonnage</span></div>
+  <div><b>4 666 869 MAD</b><span>encaissés sur 15 236 transactions COMPLETED</span></div>
+  <div><b>×1,7</b><span>DataFrame plus rapide que RDD (1,21 s contre 2,09 s)</span></div>
+</div>
+
+<!-- ======================================================================= -->
+<h2>1. Mise en place du cluster et positionnement</h2>
+
+<h3>1.1 Déploiement</h3>
+<p>L'environnement est décrit dans <code>docker-compose.yml</code>. Tous les composants Spark (Master, Workers,
+History Server et driver Jupyter) partagent <b>une seule image</b>, construite à partir de
+<code>apache/spark:3.5.3-scala2.12-java17-python3-ubuntu</code>. Les jars Kafka, Delta Lake, S3A et GraphFrames y
+sont pré-installés. Le driver et les executors ont ainsi exactement la même version de Python et les mêmes
+bibliothèques, condition nécessaire pour exécuter des lambdas et des UDF PySpark.</p>
+
+<table>
+  <tr><th>Service</th><th>Rôle</th><th>Ports hôte</th></tr>
+  <tr><td><code>kafka</code> (3.8.0, mode KRaft)</td><td>Bus de messages, sans ZooKeeper</td><td>9094</td></tr>
+  <tr><td><code>kafka-init</code></td><td>Crée le topic <code>transactions</code> (3 partitions), puis s'arrête</td><td>—</td></tr>
+  <tr><td><code>minio</code> + <code>mc</code></td><td>Stockage objet S3 ; <code>mc</code> crée le bucket <code>lake</code> et y dépose <code>merchants.json</code></td><td>9000 / 9001</td></tr>
+  <tr><td><code>spark-master</code></td><td>Cluster Manager standalone</td><td>8080 / 7077</td></tr>
+  <tr><td><code>spark-worker-1</code>, <code>-2</code></td><td>2 cœurs et 2 Go chacun</td><td>8081 / 8082</td></tr>
+  <tr><td><code>spark-history</code></td><td>History Server (DAG et stages après exécution)</td><td>18080</td></tr>
+  <tr><td><code>jupyter</code></td><td>JupyterLab + driver PySpark (<code>spark-submit</code>)</td><td>8888, 4040</td></tr>
+</table>
+
+<p>Le job <code>jobs/part1_cluster.py</code> crée la <code>SparkSession</code> sur <code>spark://spark-master:7077</code>.
+Il attend que les executors soient enregistrés avant de lire <code>defaultParallelism</code> : lue trop tôt, cette
+valeur ne reflète que les cœurs déjà alloués. Il fait aussi exécuter un petit job distribué pour vérifier sur quels
+hôtes tournent les tâches.</p>
+<div class="two">
+<pre style="flex:1">spark_version        : 3.5.3
+master               : spark://spark-master:7077
+app_name             : SahlPay-P1-Cluster
+default_parallelism  : 4
+   (4 executors x 1 coeur, 2 par Worker)
+driver_host          : jupyter
+Tâches exécutées sur les executors :
+   ['spark-worker-1', 'spark-worker-2']
+Bucket lake accessible via S3A : True
+Topic transactions : partitions [0, 1, 2]</pre>
+<figure style="flex:1.1;margin-top:0">
+  <img src="img/p1_minio_lake_c.png">
+  <figcaption>Figure 1 — Console MinIO (port 9001) : bucket <code>lake</code> (bronze, silver, gold, checkpoints, reference).</figcaption>
+</figure>
+</div>
+<figure>
+  <img src="img/p1_master_c.png" style="width:74%">
+  <figcaption>Figure 2 — Spark Master UI (port 8080) : 2 Workers <b>ALIVE</b>, 4 cœurs et 4 Go au total ; l'application SahlPay-P1-Cluster est terminée.</figcaption>
+</figure>
+
+<h3>1.2 Rôle des composants dans notre déploiement</h3>
+<ul>
+  <li><b>Driver</b> : le processus Python lancé par <code>spark-submit</code> dans le conteneur <code>jupyter</code>.
+    Il exécute le programme, transforme les opérations en DAG, découpe ce DAG en <i>stages</i> aux frontières de
+    shuffle, puis chaque stage en tâches (une par partition). Il envoie ces tâches aux executors et récupère les
+    résultats des actions (<code>collect</code>, <code>show</code>).</li>
+  <li><b>Cluster Manager</b> : le Spark Master standalone (<code>spark-master:7077</code>). Il connaît les ressources
+    déclarées par les Workers et lance les executors demandés par une application, dans la limite de
+    <code>spark.cores.max</code>. Nous fixons cette limite à 2 cœurs par défaut, et à 4 pour la Partie 1, afin
+    qu'un pipeline streaming et un notebook puissent tourner en même temps.</li>
+  <li><b>Workers et Executors</b> : chaque Worker lance pour l'application des JVM <i>executors</i> (1 cœur, 1 Go).
+    Ce sont elles qui lisent MinIO via S3A, exécutent les tâches (avec un processus Python pour les lambdas),
+    écrivent les fichiers de shuffle et conservent les partitions mises en cache.</li>
+  <li><b>SparkContext / SparkSession</b> : le point d'entrée créé par le driver. Il s'enregistre auprès du Master,
+    obtient les executors et porte la configuration (<code>spark-defaults.conf</code> : accès S3A à MinIO, Delta,
+    journal d'événements pour le History Server). La <code>SparkSession</code> encapsule le
+    <code>SparkContext</code> (<code>spark.sparkContext</code>) et ajoute les API SQL, DataFrame et Streaming.</li>
+</ul>
+
+<h3>1.3 Deux limites de MapReduce/Hadoop corrigées par Spark</h3>
+<ol>
+  <li><b>Écriture sur disque entre chaque étape.</b> Un job MapReduce relit et réécrit HDFS à chaque phase
+    Map/Reduce, et une chaîne de traitements devient une suite de jobs. Notre analyse enchaîne plusieurs étapes :
+    lecture, dédoublonnage, filtre, agrégat par ville, top commerçants, puis jointure avec le référentiel. Avec
+    Spark, l'historique dédoublonné est mis en cache <b>une fois</b> (<code>cache()</code>) et réutilisé par toutes
+    les actions suivantes : le stage de lecture apparaît comme <i>skipped</i> en Figure 4. Les algorithmes
+    itératifs de la Partie 6 (PageRank, composantes connexes) profitent du même mécanisme.</li>
+  <li><b>Traitement uniquement par lots, avec un modèle rigide.</b> MapReduce n'offre que <code>map</code> et
+    <code>reduce</code>, sans optimiseur ni streaming. Le tableau de bord conformité de SahlPay demande des
+    indicateurs quasi temps réel (fenêtres de 10 minutes sur Kafka). Spark réutilise le même moteur et la même API
+    DataFrame en batch (Parties 2–3) et en streaming (Structured Streaming, Parties 4–5), avec l'optimiseur
+    Catalyst. Il fournit aussi l'analyse de graphes (GraphX/GraphFrames, Partie 6), là où l'écosystème Hadoop
+    demande un outil par usage.</li>
+</ol>
+
+<!-- ======================================================================= -->
+<h2>2. Traitement batch avec SparkCore (RDD)</h2>
+
+<p><code>producer.py --mode file --n 50000</code> génère <code>transactions_history.jsonl</code> : 50 000 événements
+JSON (un par changement d'état), dont environ 2 % de doublons et 5 % d'événements en retard. Le fichier est copié
+dans <code>lake/bronze/history/</code> (<code>scripts/upload_history.sh</code>). Le job
+<code>jobs/part2_rdd.py</code> enchaîne :</p>
+<pre>raw       = sc.textFile("s3a://lake/bronze/history/transactions_history.jsonl")
+events    = raw.flatMap(parse)                                   # json.loads, lignes invalides écartées
+completed = (events.filter(lambda e: e["status"] == "COMPLETED")
+                   .map(lambda e: (e["tx_id"], e))
+                   .reduceByKey(lambda a, b: a)                  # 1 seul COMPLETED par tx_id (doublons)
+                   .values().cache())
+total     = completed.map(lambda e: (e["city"], e["amount_mad"])).reduceByKey(add)
+sum_count = completed.map(lambda e: (e["city"], (e["amount_mad"], 1)))
+                     .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))   # somme et nombre en 1 passage
+# variante vérifiée identique : aggregateByKey((0.0, 0), seqOp, combOp)
+top5      = (completed.filter(lambda e: e["type"] == "P2M").map(lambda e: (e["payee_id"], 1))
+                      .reduceByKey(add).takeOrdered(5, key=lambda kv: -kv[1]))</pre>
+<p>Les doublons produits par <code>producer.py</code> ont le même <code>tx_id</code> et le même <code>status</code>.
+Sans dédoublonnage, environ 2 % des montants seraient comptés deux fois. On garde donc un seul événement
+COMPLETED par transaction.</p>
+
+<div class="two">
+<div>
+<table>
+  <tr><th>Ville</th><th class="n">Total (MAD)</th><th class="n">Nb tx</th><th class="n">Moyenne</th></tr>
+  <tr><td>Casablanca</td><td class="n">1 407 078,93</td><td class="n">4 307</td><td class="n">326,70</td></tr>
+  <tr><td>Marrakech</td><td class="n">658 845,68</td><td class="n">1 841</td><td class="n">357,87</td></tr>
+  <tr><td>Rabat</td><td class="n">602 056,91</td><td class="n">2 070</td><td class="n">290,85</td></tr>
+  <tr><td>Fès</td><td class="n">478 364,80</td><td class="n">1 504</td><td class="n">318,06</td></tr>
+  <tr><td>Tanger</td><td class="n">455 598,54</td><td class="n">1 596</td><td class="n">285,46</td></tr>
+  <tr><td>Agadir</td><td class="n">290 860,96</td><td class="n">1 257</td><td class="n">231,39</td></tr>
+  <tr><td>Meknès</td><td class="n">256 667,98</td><td class="n">898</td><td class="n">285,82</td></tr>
+  <tr><td>Kénitra</td><td class="n">251 022,07</td><td class="n">661</td><td class="n">379,76</td></tr>
+  <tr><td>Oujda</td><td class="n">137 864,66</td><td class="n">637</td><td class="n">216,43</td></tr>
+  <tr><td>Tétouan</td><td class="n">128 508,71</td><td class="n">465</td><td class="n">276,36</td></tr>
+  <tr class="total"><td>Total</td><td class="n">4 666 869,24</td><td class="n">15 236</td><td class="n">306,31</td></tr>
+</table>
+</div>
+<div style="flex:.62">
+<table>
+  <tr><th>#</th><th>Commerçant</th><th class="n">Paiements validés</th></tr>
+  <tr><td>1</td><td>M-279</td><td class="n">384</td></tr>
+  <tr><td>2</td><td>M-030</td><td class="n">287</td></tr>
+  <tr><td>3</td><td>M-083</td><td class="n">274</td></tr>
+  <tr><td>4</td><td>M-250</td><td class="n">272</td></tr>
+  <tr><td>5</td><td>M-232</td><td class="n">263</td></tr>
+</table>
+<p style="font-size:9pt">Tableau 1 (à gauche) : montant total et moyen par ville (COMPLETED, dédoublonné).
+Tableau 2 : top 5 des commerçants (<code>takeOrdered</code>). Le contrôle <code>reduceByKey</code> =
+<code>aggregateByKey</code> passe pour les 10 villes.</p>
+</div>
+</div>
+
+<h3>2.1 Transformations, actions et lineage</h3>
+<table>
+  <tr><th>Transformations (lazy : enrichissent le lineage)</th><th>Actions (soumettent un job)</th></tr>
+  <tr><td><code>textFile</code>, <code>flatMap</code>, <code>filter</code>, <code>map</code>, <code>values</code>, <code>mapValues</code>, <code>cache</code> (étroites) ;
+    <code>reduceByKey</code>, <code>aggregateByKey</code> (larges : shuffle)</td>
+    <td><code>count</code>, <code>collect</code>, <code>takeOrdered</code> — l'application exécute 9 jobs, un par action</td></tr>
+</table>
+<pre>(2) PythonRDD[21] at collect at part2_rdd.py:73 []
+ |  MapPartitionsRDD[16] at mapPartitions
+ |  ShuffledRDD[15] at partitionBy                       &lt;- lecture du shuffle "par ville"
+ <b>+-(2)</b> PairwiseRDD[14] at reduceByKey at part2_rdd.py:62     &lt;- frontière de stage n°2
+    |  PythonRDD[7] at RDD
+    |      <b>CachedPartitions: 2; MemorySize: 745.5 KiB</b>      &lt;- completed.cache()
+    |  ShuffledRDD[5] at partitionBy                    &lt;- lecture du shuffle "dédoublonnage"
+    <b>+-(2)</b> PairwiseRDD[4] at reduceByKey at part2_rdd.py:41  &lt;- frontière de stage n°1
+       |  s3a://lake/bronze/history/transactions_history.jsonl MapPartitionsRDD[1] at textFile
+       |  s3a://lake/bronze/history/transactions_history.jsonl HadoopRDD[0] at textFile</pre>
+<p>Chaque niveau <code>+-</code> du <code>toDebugString()</code> marque une dépendance large, donc un shuffle. Le
+calcul « par ville » comporte <b>deux shuffles, soit 3 stages</b>. Le <code>(2)</code> indique 2 partitions,
+traitées par 2 tâches en parallèle (une par executor).</p>
+
+<div class="two">
+<figure>
+  <img src="img/p2_dag5_dag.png" style="max-height:62mm">
+  <figcaption>Figure 3 — DAG du job de bout en bout (sans cache) : <b>3 stages</b>. Stage 12 : lecture + parsing + filtre + <code>map</code>, 11,2 Mo lus, 762 Ko de shuffle écrit. Stage 13 : dédoublonnage puis agrégat par ville, 661 o écrits. Stage 14 : <code>collect</code>.</figcaption>
+</figure>
+<figure>
+  <img src="img/p2_dag2_dag.png" style="max-height:62mm">
+  <figcaption>Figure 4 — DAG du <code>collect</code> sur l'RDD mis en cache : le stage 3 (lecture et dédoublonnage) est <b>skipped</b>, car ses partitions sont déjà en mémoire (point vert = RDD en cache).</figcaption>
+</figure>
+</div>
+
+<h3>2.2 Le shuffle provoqué par <code>reduceByKey</code></h3>
+<p>Dans un stage, les transformations étroites (<code>textFile → flatMap → filter → map</code>) sont enchaînées en
+pipeline dans la même tâche, sans écriture intermédiaire. <code>reduceByKey</code> impose qu'une même clé se
+retrouve dans une seule partition. Côté <i>map</i>, chaque tâche pré-agrège localement ses valeurs par clé
+(<i>map-side combine</i>), puis écrit des fichiers de shuffle partitionnés par hash de la clé. Côté
+<i>reduce</i>, chaque tâche du stage suivant récupère ses blocs sur tous les executors (réseau) et termine la
+fusion. Nos mesures illustrent bien ce pré-agrégat. Le shuffle de dédoublonnage (clé <code>tx_id</code>,
+presque unique) transporte 762 Ko, soit tous les événements COMPLETED. Le shuffle « par ville » ne transporte que
+<b>661 octets</b> : 10 villes × 2 partitions de sommes partielles. Avec <code>groupByKey</code>, toutes les
+transactions auraient traversé le réseau.</p>
+
+<h3>2.3 Tolérance aux pannes par le lineage</h3>
+<p>Un RDD ne contient pas ses données : il contient la <b>recette</b> pour les recalculer, c'est-à-dire la chaîne
+de transformations ci-dessus jusqu'au fichier source sur MinIO. Si un executor disparaît (Worker arrêté, OOM), le
+driver ne recalcule que les partitions perdues. Il rejoue leurs transformations depuis la source, ou depuis les
+fichiers de shuffle encore disponibles sur les autres executors. Les partitions en cache perdues sont recalculées
+de la même façon. Aucune réplication des données en mémoire n'est nécessaire, et les transformations étant
+déterministes, le résultat est identique.</p>
+
+<!-- ======================================================================= -->
+<h2>3. Spark SQL et DataFrames</h2>
+
+<h3>3.1 Lecture avec un schéma explicite, total par ville en DataFrame et en SQL</h3>
+<p><code>jobs/part3_sql.py</code> lit l'historique et <code>merchants.json</code> avec des <code>StructType</code>
+déclarés dans <code>jobs/common.py</code>, donc sans passe d'inférence sur les 50 000 lignes et avec des types
+garantis :</p>
+<pre>TX_SCHEMA       = tx_id string NOT NULL, type, payer_wallet, payee_id, device_id, city, channel, status : string,
+                  amount_mad double, event_time timestamp
+MERCHANT_SCHEMA = merchant_id string NOT NULL, name, city, category : string, latitude double, longitude double</pre>
+<p>Après <code>dropDuplicates(["tx_id", "status"])</code>, il reste <b>49 011 événements sur 50 000</b> (989
+doublons, soit 2 %). Le total par ville est calculé une fois avec l'API DataFrame
+(<code>groupBy("city").agg(sum, count, avg)</code>), une fois en SQL (<code>createOrReplaceTempView("transactions")</code>
+puis <code>spark.sql("SELECT city, ROUND(SUM(amount_mad),2) … GROUP BY city")</code>). Les deux résultats sont
+identiques (vérifié par <code>assert</code>), et <b>identiques au Tableau 1 de la Partie 2</b> : les deux API
+produisent le même plan physique, puisque SQL et DataFrame passent par le même optimiseur Catalyst.</p>
+
+<h3>3.2 Jointure P2M × merchants : montant par catégorie et par ville</h3>
+<div class="two">
+<div>
+<table>
+  <tr><th>Catégorie</th><th>Ville</th><th class="n">Total (MAD)</th><th class="n">Nb tx</th></tr>
+  <tr><td>e-commerce</td><td>Casablanca</td><td class="n">548 363,69</td><td class="n">809</td></tr>
+  <tr><td>e-commerce</td><td>Marrakech</td><td class="n">225 266,32</td><td class="n">316</td></tr>
+  <tr><td>carburant</td><td>Casablanca</td><td class="n">178 919,05</td><td class="n">518</td></tr>
+  <tr><td>e-commerce</td><td>Rabat</td><td class="n">168 912,83</td><td class="n">203</td></tr>
+  <tr><td>e-commerce</td><td>Fès</td><td class="n">150 915,93</td><td class="n">238</td></tr>
+  <tr><td>e-commerce</td><td>Kénitra</td><td class="n">130 716,36</td><td class="n">205</td></tr>
+</table>
+</div>
+<div style="flex:.8">
+<p style="font-size:9.4pt">Les paiements P2M COMPLETED (12 587 lignes) sont joints sur
+<code>payee_id = merchant_id</code>. L'agrégat porte sur la ville <b>du commerçant</b>, issue du référentiel.
+L'e-commerce domine en montant (panier moyen élevé), l'épicerie en nombre (946 paiements à Casablanca pour
+103 442 MAD). Le résultat complet (top 20) est dans <code>results/part3_results.json</code>.</p>
+</div>
+</div>
+
+<h3>3.3 UDF Python <code>amount_band</code> ou expression native <code>when/otherwise</code></h3>
+<table>
+  <tr><th>Version</th><th class="n">Temps médian (3 exécutions)</th><th>Plan physique</th></tr>
+  <tr><td>UDF Python <code>@F.udf(StringType())</code></td><td class="n"><b>1,71 s</b></td><td><code>BatchEvalPython [amount_band(amount_mad)]</code></td></tr>
+  <tr><td><code>F.when(&lt;50,"micro").when(&lt;=2000,"standard").otherwise("eleve")</code></td><td class="n"><b>0,51 s</b> (×3,4)</td><td><code>Project [CASE WHEN …]</code> intégré au <code>WholeStageCodegen</code></td></tr>
+</table>
+<p>Les deux versions donnent la même répartition : micro 9 062, standard 39 299, élevé 650. L'UDF est une boîte
+noire pour Catalyst. Chaque ligne quitte le format binaire interne de Tungsten, est sérialisée par lots vers un
+processus Python (opérateur <code>BatchEvalPython</code>), puis le résultat refait le chemin inverse. L'UDF casse
+aussi le pipeline du <i>whole-stage codegen</i>, et Catalyst ne peut ni la simplifier, ni pousser de filtre à
+travers elle. L'expression <code>CASE WHEN</code> est native : elle est compilée en bytecode JVM avec le reste du
+stage et s'évalue directement sur les lignes binaires, sans sérialisation ni processus externe.</p>
+
+<h3>3.4 Couche Silver en Parquet partitionné par ville</h3>
+<div class="two">
+<figure style="flex:1.1;margin-top:0">
+  <img src="img/p3_minio_silver_c.png">
+  <figcaption>Figure 5 — <code>lake/silver/transactions_history/</code> : un dossier <code>city=…</code> par ville, plus <code>_SUCCESS</code>.</figcaption>
+</figure>
+<div>
+<p style="font-size:9.4pt">Les 49 011 événements nettoyés, enrichis de <code>amount_band</code> et
+<code>event_date</code>, sont écrits avec <code>.write.partitionBy("city").parquet(…)</code> en 21,2 s
+(écriture S3A vers MinIO). Le partitionnement permet le <i>partition pruning</i> : une requête
+<code>WHERE city = 'Rabat'</code> ne lit que <code>city=Rabat/</code> (6 620 lignes). Le format colonnaire
+Parquet ne lit que les colonnes utiles. La relecture donne les mêmes effectifs par ville (Casablanca 13 785,
+Rabat 6 620, Marrakech 5 909…).</p>
+</div>
+</div>
+
+<h3>3.5 <code>explain(True)</code> sur la jointure</h3>
+<p>Sortie complète : <code>results/part3_explain_broadcast.txt</code>. Les quatre sections se lisent ainsi :</p>
+<ul>
+  <li><b>Parsed Logical Plan</b> : l'arbre tel qu'écrit dans le code, encore non résolu
+    (<code>'Sort ['total_mad DESC]</code>, l'apostrophe signale un attribut non résolu). On y voit deux
+    <code>Filter</code> successifs (<code>status = COMPLETED</code> puis <code>type = P2M</code>) au-dessus d'un
+    <code>Deduplicate [tx_id, status]</code>.</li>
+  <li><b>Analyzed Logical Plan</b> : l'analyseur résout les colonnes dans le catalogue et les types ; le schéma de
+    sortie apparaît (<code>category: string, merchant_city: string, total_mad: double, nb_tx: bigint</code>).</li>
+  <li><b>Optimized Logical Plan</b> (Catalyst) : les deux filtres sont <b>fusionnés</b> et complétés par des
+    <code>isnotnull</code>, dont <code>isnotnull(payee_id)</code> déduit de la condition de jointure. Les colonnes
+    sont <b>élaguées</b> : <code>Project [payee_id, amount_mad]</code> d'un côté,
+    <code>[merchant_id, city, category]</code> de l'autre. Le <code>Deduplicate</code> est remplacé par
+    l'<code>InMemoryRelation</code> du DataFrame mis en cache.</li>
+</ul>
+<pre>== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Sort [total_mad DESC], true, 0
+   +- Exchange rangepartitioning(total_mad DESC, 6)
+      +- HashAggregate(keys=[category, city], functions=[sum(amount_mad), count(1)])          &lt;- agrégat final
+         +- Exchange hashpartitioning(category, city, 6)
+            +- HashAggregate(keys=[category, city], functions=[partial_sum, partial_count])  &lt;- pré-agrégat
+               +- Project [amount_mad, city, category]
+                  +- <b>BroadcastHashJoin [payee_id], [merchant_id], Inner, BuildRight</b>
+                     :- Filter (... status = COMPLETED AND type = P2M AND isnotnull(payee_id))
+                     :  +- InMemoryTableScan [amount_mad, payee_id, status, type]
+                     +- <b>BroadcastExchange HashedRelationBroadcastMode</b>
+                        +- Filter isnotnull(merchant_id)
+                           +- FileScan json [merchant_id, city, category]  s3a://lake/reference/merchants.json</pre>
+
+<div class="two">
+<figure style="flex:.8;margin-top:0">
+  <img src="img/p3_sql_broadcast_join.png" style="max-height:105mm">
+  <figcaption>Figure 6 — Spark UI, onglet SQL (requête 21) : les 300 commerçants sont diffusés (<code>BroadcastExchange</code>), puis le <code>BroadcastHashJoin</code> s'exécute dans le même <code>WholeStageCodegen</code> que le filtre, <b>sans shuffle</b> des 12 587 paiements.</figcaption>
+</figure>
+<div>
+<p><b>Stratégie physique : <code>BroadcastHashJoin</code> (BuildRight).</b> Le référentiel (300 lignes, 43 Ko)
+est sous le seuil <code>spark.sql.autoBroadcastJoinThreshold</code> (10 Mo). Le driver le collecte, construit
+une table de hachage et la diffuse à chaque executor. Chaque tâche joint ensuite ses paiements localement : la
+grande table n'est jamais redistribuée.</p>
+<p>Pour comparaison, avec <code>autoBroadcastJoinThreshold = -1</code>, Catalyst choisit un
+<b><code>SortMergeJoin</code></b>. Les deux côtés sont redistribués par hash de la clé
+(<code>Exchange hashpartitioning(payee_id, 6)</code> et <code>(merchant_id, 6)</code>), triés (<code>Sort</code>),
+puis fusionnés. Cela ajoute <b>deux shuffles</b>, visibles en Figure 7 (deux <code>AQEShuffleRead</code> entrent
+dans le stage de jointure).</p>
+<table>
+  <tr><th>Jointure + agrégat</th><th class="n">Temps</th></tr>
+  <tr><td><code>SortMergeJoin</code> (broadcast désactivé)</td><td class="n">1,65 s</td></tr>
+  <tr><td><code>BroadcastHashJoin</code> (défaut)</td><td class="n">1,16 s</td></tr>
+</table>
+<p style="font-size:9pt">L'AQE (<code>AdaptiveSparkPlan</code>) fusionne ensuite les 6 partitions de shuffle en 1
+(<code>number of coalesced partitions</code>), car les volumes sont faibles.</p>
+</div>
+</div>
+<figure>
+  <img src="img/p3_dag49_dag.png" style="width:66%">
+  <figcaption>Figure 7 — DAG de la variante <code>SortMergeJoin</code> (job 49) : le stage 118 lit deux shuffles (paiements et commerçants) avant la fusion triée. Les stages en gris sont réutilisés (<i>skipped</i>).</figcaption>
+</figure>
+
+<h3>3.6 RDD, DataFrame et Dataset</h3>
+<p>Même calcul de bout en bout dans les deux API (lecture → filtre COMPLETED → dédoublonnage → total par ville),
+médiane de 3 exécutions après échauffement : <b>RDD 2,09 s</b> contre <b>DataFrame 1,21 s</b>, soit un gain
+de ×1,7.</p>
+<table>
+  <tr><th></th><th>RDD</th><th>DataFrame</th><th>Dataset (Scala/Java)</th></tr>
+  <tr><td>Typage</td><td>objets Python/JVM opaques, pas de schéma</td><td>schéma connu à l'exécution (<code>Row</code>), erreurs de colonnes détectées à l'analyse</td><td>typé à la compilation (case classes)</td></tr>
+  <tr><td>Optimisation</td><td>aucune : le code s'exécute tel qu'écrit</td><td>Catalyst (filtres poussés, colonnes élaguées, choix de jointure) + Tungsten (format binaire, codegen)</td><td>Catalyst + Tungsten, mais les lambdas typées restent opaques</td></tr>
+  <tr><td>En PySpark</td><td>chaque ligne passe dans un worker Python (<code>json.loads</code>, lambdas)</td><td>exécution entièrement dans la JVM</td><td>indisponible (Python n'a pas de typage statique)</td></tr>
+</table>
+<p>L'écart mesuré s'explique ainsi. Le RDD PySpark désérialise chaque ligne JSON en dictionnaire Python, garde
+tous les champs et sérialise ces dictionnaires (pickle) lors du shuffle de dédoublonnage : 762 Ko en
+Figure 3. Le DataFrame lit directement en format binaire, ne garde que les colonnes utiles, filtre avant le
+shuffle et compile chaque stage en un seul bloc de code. L'écart est encore plus net dès qu'une étape repasse par
+Python, comme l'UDF du §3.3 (×3,4). Le Dataset offrirait la sécurité de typage en Scala, au prix de lambdas que
+Catalyst ne peut pas analyser. En PySpark, le DataFrame est donc le bon choix par défaut ; l'API RDD reste utile
+pour un contrôle fin (partitionnement personnalisé, données non structurées).</p>
+
+<div class="note"><b>Reproduire :</b> <code>docker compose up -d</code>, puis
+<code>docker compose exec jupyter spark-submit /home/work/jobs/part1_cluster.py</code> (de même pour
+<code>part2_rdd.py</code> et <code>part3_sql.py</code>). Les mesures sont écrites dans <code>results/</code> ; les DAG
+sont consultables sur le History Server (http://localhost:18080). Détails dans le <code>README.md</code> du dépôt.</div>
+
+</body>
+</html>
