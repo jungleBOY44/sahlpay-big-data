@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SahlPay · Tableau de bord conformité</title>
+<style>
+  :root { --dark:#0B3B40; --teal:#0F766E; --teal2:#2DD4BF; --saf:#E0A100; --terra:#C2410C; --ink:#14292C; --gray:#64748B; --tint:#EEF5F4; --line:#D8E4E2; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; background: #F4F8F7; color: var(--ink); }
+  header { background: var(--dark); color: #fff; padding: 16px 28px; display: flex; align-items: center; gap: 18px; }
+  header h1 { font-family: Cambria, Georgia, serif; font-size: 24px; }
+  header h1 span { color: var(--saf); }
+  header .sub { color: #9fc5c0; font-size: 13px; }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cfe3e0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.7); animation: pulse 1.6s infinite; }
+  .dot.off { background: #ef4444; animation: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+  main { padding: 20px 28px 30px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--teal); margin-bottom: 12px; }
+  .panel h2 small { text-transform: none; letter-spacing: 0; color: var(--gray); font-weight: 400; margin-left: 6px; }
+  .tile { grid-column: span 2; }
+  .tile .v { font-family: Cambria, Georgia, serif; font-size: 32px; font-weight: 700; color: var(--dark); transition: color .4s; }
+  .tile .v.flash { color: var(--teal2); }
+  .tile .l { font-size: 13px; color: var(--gray); margin-top: 2px; }
+  .tile.alert .v { color: var(--terra); }
+  .s8 { grid-column: span 8; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s5 { grid-column: span 5; } .s12 { grid-column: span 12; }
+  svg text { font-family: "Segoe UI", Calibri, sans-serif; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--gray); font-weight: 600; border-bottom: 2px solid var(--line); padding: 6px 8px; }
+  td { padding: 7px 8px; border-bottom: 1px solid #edf2f1; vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .b-shared_device { background: var(--terra); } .b-circular_transfer { background: #7C3AED; } .b-collector_account { background: var(--saf); color: var(--ink); } .b-large_device_component { background: var(--teal); }
+  .ok { color: #15803D; font-weight: 700; }
+  .q { display: grid; grid-template-columns: 1.5fr .7fr .8fr .9fr 1.4fr; gap: 6px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #edf2f1; align-items: center; }
+  .q.h { color: var(--gray); font-weight: 600; }
+  .q b { font-family: Consolas, monospace; font-size: 12.5px; }
+  .bar { height: 8px; background: var(--tint); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--teal2)); transition: width .8s; }
+  .foot { grid-column: span 12; color: var(--gray); font-size: 12px; text-align: center; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(244,248,247,.92); font-size: 18px; color: var(--dark); z-index: 9; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>SahlPay · <span>Tableau de bord conformité</span></h1>
+  <div class="sub">Couche Gold (MinIO · Delta Lake) alimentée par Kafka → Spark Structured Streaming · lecture seule</div></div>
+  <div class="live"><div class="dot" id="dot"></div><span id="upd">connexion…</span></div>
+</header>
+<div id="loading">Chargement de la couche Gold depuis MinIO…</div>
+<main>
+  <div class="panel tile"><div class="v" id="t-prod">–</div><div class="l">événements publiés dans Kafka (session)</div></div>
+  <div class="panel tile"><div class="v" id="t-batch">–</div><div class="l">micro-batch Silver · <span id="t-procs">–</span> évts/s</div></div>
+  <div class="panel tile"><div class="v" id="t-ev">–</div><div class="l">transactions agrégées (Gold)</div></div>
+  <div class="panel tile"><div class="v" id="t-amt">–</div><div class="l">montant total (MAD)</div></div>
+  <div class="panel tile"><div class="v" id="t-rej">–</div><div class="l">taux de rejet global</div></div>
+  <div class="panel tile alert"><div class="v" id="t-ano">–</div><div class="l">structures inhabituelles (graphe)</div></div>
+
+  <div class="panel s8"><h2>Activité par fenêtre de 10 min <small>tumbling · table Delta kpi_city_10min</small></h2><div id="c-time"></div></div>
+  <div class="panel s4"><h2>Montant encaissé par ville <small>MAD</small></h2><div id="c-city"></div></div>
+
+  <div class="panel s5"><h2>Taux de rejet par ville <small id="rej-win">fenêtre sliding 10 / 5 min</small></h2><div id="c-rej"></div></div>
+  <div class="panel s7"><h2>Alertes conformité <small>GraphFrames + GraphX · lake/gold/graph_analysis</small></h2>
+    <table><thead><tr><th>Type</th><th>Entité</th><th>Motif</th><th class="n">Valeur / seuil</th><th>Scénario</th></tr></thead><tbody id="t-ano-body"></tbody></table></div>
+
+  <div class="panel s6"><h2>Appareils partagés <small>fenêtre session 5 min · device_sessions</small></h2>
+    <table><thead><tr><th>Appareil</th><th class="n">Comptes</th><th class="n">Transactions</th><th class="n">Durée</th><th>Début de session</th></tr></thead><tbody id="t-dev"></tbody></table></div>
+  <div class="panel s6"><h2>Requêtes Structured Streaming <small>dernier micro-batch</small></h2>
+    <div class="q h"><span>Requête</span><span>Batch</span><span>Lignes</span><span>évts/s</span><span>Watermark</span></div><div id="t-q"></div></div>
+  <div class="foot" id="foot"></div>
+</main>
+<script>
+const fmt = (n, d = 0) => n == null ? "–" : Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const LBL = { shared_device: "Appareil partagé", circular_transfer: "Cycle de virements", collector_account: "Compte collecteur", large_device_component: "Composante suspecte" };
+let prev = {};
+function setV(id, v) { const el = document.getElementById(id); if (el.textContent !== v) { el.textContent = v; if (prev[id] !== undefined) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 700); } prev[id] = v; } }
+
+function timeline(rows) {
+  const W = 760, H = 230, L = 50, R = 12, T = 12, B = 34, n = rows.length;
+  if (!n) return "<p>Aucune fenêtre.</p>";
+  const max = Math.max(...rows.map(r => r.events)) * 1.1, bw = (W - L - R) / n;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for (let k = 0; k <= 4; k++) { const y = T + (H - T - B) * k / 4, v = max * (1 - k / 4);
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#edf2f1"/><text x="${L - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#64748B">${fmt(v)}</text>`; }
+  rows.forEach((r, i) => { const h = (H - T - B) * r.events / max, x = L + i * bw, rh = (H - T - B) * r.rejected / max;
+    s += `<rect x="${x + 1.5}" y="${H - B - h}" width="${bw - 3}" height="${h}" rx="2" fill="#0F766E"><title>${r.t} · ${fmt(r.events)} évts · ${fmt(r.amount)} MAD</title></rect>`;
+    s += `<rect x="${x + 1.5}" y="${H - B - rh}" width="${bw - 3}" height="${rh}" fill="#C2410C"/>`;
+    if (i % Math.ceil(n / 8) === 0) s += `<text x="${x + bw / 2}" y="${H - B + 14}" font-size="10" text-anchor="middle" fill="#64748B">${r.t.slice(5, 10)} ${r.t.slice(11, 16)}</text>`; });
+  s += `<rect x="${L}" y="${H - 12}" width="10" height="10" fill="#0F766E"/><text x="${L + 14}" y="${H - 3}" font-size="11" fill="#14292C">événements</text>`;
+  s += `<rect x="${L + 100}" y="${H - 12}" width="10" height="10" fill="#C2410C"/><text x="${L + 114}" y="${H - 3}" font-size="11" fill="#14292C">dont rejetés</text></svg>`;
+  return s;
+}
+function hbars(rows, key, label, color, fmtv) {
+  const max = Math.max(...rows.map(r => r[key] || 0)) || 1;
+  return rows.map(r => `<div style="display:grid;grid-template-columns:95px 1fr 80px;gap:8px;align-items:center;margin:5px 0;font-size:13px">
+    <span>${esc(r[label])}</span><div class="bar"><i style="width:${100 * (r[key] || 0) / max}%;background:${typeof color === "function" ? color(r) : color}"></i></div>
+    <span style="text-align:right;font-variant-numeric:tabular-nums">${fmtv(r[key])}</span></div>`).join("");
+}
+async function tick() {
+  try {
+    const d = await (await fetch("/api/data", { cache: "no-store" })).json();
+    if (d.loading) { document.getElementById("upd").textContent = "chargement de la couche Gold…"; return; }
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("dot").classList.remove("off");
+    document.getElementById("upd").textContent = "en direct · mis à jour " + d.generated_at.slice(11);
+    const ev = d.cities.reduce((a, c) => a + c.events, 0), amt = d.cities.reduce((a, c) => a + c.amount, 0);
+    const rej = d.cities.reduce((a, c) => a + c.rejected, 0), fin = d.cities.reduce((a, c) => a + c.completed + c.rejected, 0);
+    setV("t-prod", d.producer ? fmt(d.producer.sent) : "–");
+    const s = d.queries.p5_silver; setV("t-batch", s ? "#" + s.batch : "–"); setV("t-procs", s ? fmt(s.proc_s, 1) : "–");
+    setV("t-ev", fmt(ev)); setV("t-amt", fmt(amt)); setV("t-rej", fin ? fmt(100 * rej / fin, 1) + " %" : "–"); setV("t-ano", String(d.anomalies.length));
+    document.getElementById("c-time").innerHTML = timeline(d.timeline);
+    document.getElementById("c-city").innerHTML = hbars(d.cities, "amount", "city", "linear-gradient(90deg,#0F766E,#2DD4BF)", v => fmt(v / 1000, 0) + " k");
+    document.getElementById("rej-win").textContent = "fenêtre sliding 10 / 5 min · " + (d.reject_window || "").replace("T", " ").slice(0, 16);
+    document.getElementById("c-rej").innerHTML = hbars(d.reject.slice(0, 10), "rate", "city", r => r.rate >= .1 ? "#C2410C" : r.rate >= .08 ? "#E0A100" : "#0F766E", v => fmt(100 * v, 1) + " %");
+    document.getElementById("t-ano-body").innerHTML = d.anomalies.sort((a, b) => a.anomaly_type.localeCompare(b.anomaly_type)).map(a => `<tr>
+      <td><span class="badge b-${a.anomaly_type}">${LBL[a.anomaly_type] || a.anomaly_type}</span></td><td><b>${esc(a.entity_id)}</b></td><td>${esc(a.reason)}</td>
+      <td class="n">${fmt(a.metric_value, a.metric_value % 1 ? 2 : 0)} / ${fmt(a.threshold)}</td><td>${a.scenario_injecte ? '<span class="ok">✔ injecté</span>' : "à vérifier"}</td></tr>`).join("");
+    document.getElementById("t-dev").innerHTML = d.devices.map(x => `<tr${x.nb_wallets >= 5 ? ' style="background:#FDF1E9"' : ""}>
+      <td><b>${esc(x.device)}</b></td><td class="n">${x.nb_wallets}</td><td class="n">${x.nb_tx}</td><td class="n">${fmt(x.duree_s / 60, 1)} min</td><td>${(x.start || "").replace("T", " ")}</td></tr>`).join("");
+    const order = ["p5_silver", "p5_gold_tumbling", "p5_gold_sliding", "p5_gold_sessions"];
+    document.getElementById("t-q").innerHTML = order.filter(k => d.queries[k]).map(k => { const q = d.queries[k];
+      return `<div class="q"><b>${k}</b><span>#${q.batch}</span><span>${fmt(q.rows)}</span><span>${fmt(q.proc_s, 1)}</span><span>${q.watermark.replace("T", " ").slice(0, 19)}</span></div>`; }).join("") || "<p style='font-size:13px;color:#64748B;padding:8px 0'>Pipeline arrêté.</p>";
+    document.getElementById("foot").textContent = `Delta kpi_city_10min version ${d.delta_version} · ${fmt(d.kpi_rows)} lignes KPI · ${fmt(d.sliding_rows)} lignes sliding · ${fmt(d.session_rows)} sessions · rafraîchissement toutes les 5 s`;
+  } catch (e) { document.getElementById("dot").classList.add("off"); document.getElementById("upd").textContent = "serveur injoignable"; }
+}
+tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>

@@ -172,6 +172,26 @@ docker compose exec spark-master spark-submit --class SahlPayGraphX /opt/graphx/
 * Spark ne commite pas ses offsets dans Kafka (ils sont dans le checkpoint). Un `StreamingQueryListener` recopie les
   offsets de fin de chaque micro-batch Silver dans le groupe `sahlpay-silver-monitor`, uniquement pour la supervision.
 
+## Tableau de bord conformité
+
+Interface web qui lit la couche Gold directement dans MinIO (sans Spark ni PostgreSQL) et se rafraîchit toutes les 5 s :
+KPI par fenêtre de 10 min (table Delta `kpi_city_10min`, lue en rejouant son `_delta_log`), taux de rejet par ville
+(fenêtre sliding), appareils partagés (fenêtre session), alertes issues des graphes (`gold/graph_analysis`) et état des
+requêtes Structured Streaming.
+
+```bash
+pip install pyarrow
+python tableau_de_bord/server.py        # puis http://localhost:8501
+```
+
+## Livrables
+
+| Dossier | Contenu |
+|---|---|
+| `rapport/final/` | rapport final PDF (10 pages) et sa source HTML |
+| `presentation/` | présentation PPTX, version HTML 3D et vidéo de démonstration (garder le `.mp4` à côté du `.html`) |
+| `soutenance/` | questions possibles, script oral et fiche d'explication (PDF) |
+
 ## Arrêt / remise à zéro
 
 ```bash

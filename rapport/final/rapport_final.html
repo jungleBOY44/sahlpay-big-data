@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SahlPay — Rapport final</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm 13mm 14mm; }
+  :root { --ink:#1b1f24; --muted:#5b6470; --accent:#0b5c56; --rule:#d5dbe3; --code:#f3f6f6; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.4; color: var(--ink); background:#fff; margin:0; }
+  h1 { font-size: 18pt; margin: 0 0 1.5mm; color: var(--accent); }
+  h2 { font-size: 12.5pt; color: var(--accent); border-bottom: 1.5px solid var(--accent); padding-bottom: .8mm; margin: 4.5mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 10.4pt; margin: 3mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 1.8mm; text-align: justify; }
+  ul, ol { margin: 0 0 1.8mm; padding-left: 5mm; }
+  li { margin-bottom: .5mm; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: var(--code); padding: 0 1px; border-radius: 2px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; line-height: 1.28; background: var(--code); border-left: 3px solid var(--accent); padding: 1.6mm 2.6mm; margin: 0 0 2.2mm; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  pre b { color: #b3261e; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 2.2mm; font-size: 8.6pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: .8mm 1.6mm; text-align: left; vertical-align: top; }
+  th { background: #e6f0ef; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.total td { font-weight: 600; background: #f4f8f8; }
+  figure { margin: 1.5mm 0 3mm; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid var(--rule); }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: .8mm; }
+  .cover { border-bottom: 1px solid var(--rule); padding-bottom: 2.5mm; margin-bottom: 3mm; }
+  .meta { color: var(--muted); font-size: 9.2pt; }
+  .meta b { color: var(--ink); }
+  .two { display: flex; gap: 4mm; align-items: flex-start; }
+  .two > * { flex: 1; min-width: 0; }
+  .two p { text-align: left; }
+  .note { break-inside: avoid; background: #f1f7f6; border: 1px solid #c9dfdc; padding: 1.6mm 2.6mm; border-radius: 2px; margin: 0 0 2.2mm; font-size: 9pt; }
+  .kpi { display: flex; gap: 2.5mm; margin: 0 0 3mm; }
+  .kpi div { flex: 1; border: 1px solid var(--rule); border-radius: 2px; padding: 1.3mm 2.2mm; }
+  .kpi b { display: block; font-size: 12.5pt; color: var(--accent); }
+  .kpi span { font-size: 8pt; color: var(--muted); }
+  .ok { color: #0b6e3a; font-weight: 600; }
+  @page cover { margin: 0; }
+  .cover-page { page: cover; break-after: page; position: relative; height: 297mm; width: 210mm; font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #111; }
+  .cover-page .bar { position: absolute; left: 7mm; top: 4mm; width: 7mm; height: 272mm; background: #1e6e2e; }
+  .cover-page .sq { position: absolute; left: 7mm; top: 279mm; width: 7mm; height: 14mm; background: #1e6e2e; }
+  .cover-page .in { position: absolute; left: 32mm; right: 18mm; top: 10mm; text-align: center; }
+  .cover-page .logo { display: block; width: 72mm; margin: 0 0 14mm -2mm; }
+  .cover-page hr { border: 0; border-top: 1px solid #888; margin: 0; }
+  .cover-page hr.g { border-top: 2.2px solid #2f8a3e; }
+  .cover-page hr.s { width: 65%; margin: 0 auto; }
+  .cover-page .b { font-weight: 700; font-size: 12.5pt; margin: 6mm 0; }
+  .cover-page .n { font-size: 12.5pt; margin: 6mm 0; }
+  .cover-page .th { font-family: Calibri, sans-serif; font-style: italic; font-size: 17pt; line-height: 1.25; margin: 6mm 0 2mm; }
+  .cover-page .st { font-size: 10.5pt; line-height: 1.35; margin: 0 6mm 7mm; }
+  .cover-page .who { text-align: left; font-size: 11pt; margin-top: 22mm; line-height: 2.2; }
+  .cover-page .yr { position: absolute; left: 32mm; right: 18mm; top: 262mm; text-align: center; font-size: 14pt; }
+  .toc { break-after: page; padding-top: 4mm; }
+  .toc .tt { font-weight: 700; color: var(--accent); font-size: 18pt; border-bottom: 1.5px solid var(--accent); padding-bottom: 1.5mm; margin-bottom: 6mm; }
+  .toc .cols { }
+  .toc a { display: flex; color: var(--ink); text-decoration: none; font-size: 12pt; line-height: 2.1; break-inside: avoid; }
+  .toc a.l3 { padding-left: 8mm; color: var(--muted); font-size: 11pt; }
+  .toc a .d { flex: 1; border-bottom: 1px dotted #aab4bf; margin: 0 1.5mm .9mm; }
+</style>
+</head>
+<body>
+
+<div class="cover-page">
+  <div class="bar"></div><div class="sq"></div>
+  <div class="in">
+    <img class="logo" src="img/emsi_logo.png" alt="EMSI">
+    <hr>
+    <div class="b">Cycle Ingénieur — 5<sup>ème</sup> Année</div>
+    <div class="b" style="margin-top:0">Filière : IA &amp; Data</div>
+    <hr>
+    <div class="n">Rapport de projet</div>
+    <hr class="g">
+    <div class="b">Sous le thème</div>
+    <hr class="s">
+    <div class="th">SahlPay — Plateforme Big Data pour un portefeuille mobile</div>
+    <div class="st">Suivi des paiements en temps réel et détection de fraude avec Apache Kafka, Spark (Core, SQL, Structured Streaming),
+    Delta Lake, GraphFrames et GraphX, et tableau de bord conformité</div>
+    <hr class="g">
+    <div class="n" style="margin-top:7mm">Projet Écosystème Big Data 2</div>
+    <div class="who"><b>Réalisé par :</b> Moumen Doae Malak et Laachir Haddi<br>
+    <b>Date :</b> Décembre 2026</div>
+  </div>
+  <div class="yr">Année Universitaire 2026 – 2027</div>
+</div>
+
+<div class="toc"><div class="tt">Table des matières</div><div class="cols"><a class="l2" href="#s1"><span>Introduction</span><span class="d"></span><span>3</span></a><a class="l2" href="#s2"><span>Problématique et objectifs</span><span class="d"></span><span>3</span></a><a class="l2" href="#s3"><span>1. Mise en place du cluster et positionnement</span><span class="d"></span><span>3</span></a><a class="l2" href="#s4"><span>2. Traitement batch avec SparkCore (RDD)</span><span class="d"></span><span>4</span></a><a class="l2" href="#s5"><span>3. Spark SQL et DataFrames</span><span class="d"></span><span>5</span></a><a class="l2" href="#s6"><span>4. Structured Streaming depuis Kafka</span><span class="d"></span><span>5</span></a><a class="l2" href="#s7"><span>5. Pipeline de production Spark–Kafka</span><span class="d"></span><span>6</span></a><a class="l3" href="#s8"><span>5.1 Reprise après arrêt et exactly-once</span><span class="d"></span><span>7</span></a><a class="l2" href="#s9"><span>6. Analyse de graphes (GraphFrames et GraphX)</span><span class="d"></span><span>8</span></a><a class="l3" href="#s10"><span>6.1 Seuils, cas inhabituels et évaluation</span><span class="d"></span><span>9</span></a><a class="l2" href="#s11"><span>7. Tableau de bord conformité</span><span class="d"></span><span>9</span></a><a class="l2" href="#s12"><span>Conclusion</span><span class="d"></span><span>10</span></a></div></div><!-- /toc -->
+<h2 id="s1">Introduction</h2>
+<p>SahlPay.ma (entreprise fictive) est un portefeuille mobile marocain. Ses clients paient chez les commerçants par QR code
+(<b>P2M</b>) et s'envoient de l'argent entre particuliers (<b>P2P</b>), depuis l'application ou par USSD. L'application de
+paiement, une API Spring Boot adossée à PostgreSQL, produit un événement à chaque changement d'état d'une transaction :
+<code>INITIATED</code>, <code>AUTHORIZED</code>, puis <code>COMPLETED</code>, <code>REJECTED</code> ou <code>REVERSED</code>.
+La direction veut suivre l'activité par ville et par type de commerçant (volumes, montants, taux de rejet) et l'équipe
+conformité veut repérer les comportements suspects, le tout en quasi temps réel.</p>
+<p>PostgreSQL est conçu pour enregistrer des transactions, pas pour recalculer en continu des agrégats sur tout
+l'historique : lui confier ces analyses ralentirait les paiements. Nous construisons donc une <b>chaîne analytique à
+côté de la base</b>, sans la remplacer : SahlPay → Kafka → Spark → data lake MinIO (Bronze, Silver, Gold) → analyse de
+graphes et tableau de bord conformité. Le flux est simulé par <code>producer/producer.py</code> (300 commerçants, 10 villes),
+qui injecte volontairement ~5 % d'événements en retard, ~2 % de doublons et trois scénarios de fraude, avec une vérité
+terrain (<code>data/fraud_ground_truth.json</code>) pour évaluer la détection.</p>
+
+<h2 id="s2">Problématique et objectifs</h2>
+<div class="note" style="font-size:10pt"><b>Problématique.</b> <i>Comment analyser en quasi temps réel un flux continu de
+transactions, de façon fiable malgré les retards, les doublons et les pannes, et repérer les réseaux de fraude, sans
+surcharger la base PostgreSQL de production ?</i></div>
+<div class="two">
+<div><p style="margin-bottom:1mm"><b>Difficultés</b></p><ul>
+<li><b>Volume et vitesse</b> : un flux continu (20 évts/s) à agréger en permanence.</li>
+<li><b>Données imparfaites</b> : téléphones hors réseau (retards jusqu'à 15 min) et renvois en double.</li>
+<li><b>Pannes</b> : après un arrêt, reprendre sans perdre ni compter deux fois une transaction.</li>
+<li><b>Fraude en réseau</b> : appareils partagés, cycles et comptes collecteurs, invisibles transaction par transaction.</li>
+</ul></div>
+<div><p style="margin-bottom:1mm"><b>Objectifs</b> (parties du sujet)</p><ol>
+<li>Déployer le cluster et justifier Spark (partie 1).</li>
+<li>Traiter l'historique en RDD puis en Spark SQL et comparer (parties 2–3).</li>
+<li>Passer au temps réel avec Structured Streaming et le watermark (partie 4).</li>
+<li>Produire des indicateurs fiables : fenêtres, Delta Lake, exactly-once (partie 5).</li>
+<li>Détecter les structures suspectes avec GraphFrames et GraphX (partie 6).</li>
+<li>Restituer les résultats dans un tableau de bord conformité (section 7).</li>
+</ol></div>
+</div>
+
+<!-- ======================================================================= -->
+<h2 id="s3">1. Mise en place du cluster et positionnement</h2>
+
+<p><code>docker-compose.yml</code> démarre Kafka 3.8 (mode KRaft, sans ZooKeeper, topic <code>transactions</code> à 3
+partitions), MinIO (stockage objet S3, bucket <code>lake</code>), un Spark Master standalone, deux Workers (2 cœurs et 2 Go
+chacun), un History Server et JupyterLab. Tous les composants Spark partagent <b>une seule image</b>
+(Spark 3.5.3, Java 17, Python 3.10, jars Kafka, Delta 3.2, S3A et GraphFrames pré-installés) : driver et executors ont la
+même version de Python, condition nécessaire pour les lambdas et UDF PySpark. <code>part1_cluster.py</code> affiche
+<code>master = spark://spark-master:7077</code>, <code>defaultParallelism = 4</code> (4 executors × 1 cœur) et vérifie
+que les tâches s'exécutent sur <code>spark-worker-1</code> et <code>spark-worker-2</code>.</p>
+
+<div>
+<ul>
+  <li><b>Driver</b> : le processus Python lancé par <code>spark-submit</code> dans le conteneur <code>jupyter</code>. Il
+  construit le DAG, le découpe en stages aux frontières de shuffle, puis en tâches (une par partition), et collecte les
+  résultats des actions.</li>
+  <li><b>Cluster Manager</b> : le Spark Master. Il alloue les executors dans la limite de <code>spark.cores.max</code>
+  (2 par application, pour faire tourner un pipeline streaming et un job batch en parallèle).</li>
+  <li><b>Workers / Executors</b> : des JVM qui lisent MinIO via S3A, exécutent les tâches, écrivent les fichiers de
+  shuffle et gardent le cache.</li>
+  <li><b>SparkSession</b> : point d'entrée qui encapsule le <code>SparkContext</code> et ajoute SQL, DataFrame et Streaming.</li>
+</ul>
+</div>
+</div>
+<figure>
+  <img src="img/p1_master_c.png" style="width:88%">
+  <figcaption>Figure 1 — Spark Master UI : 2 Workers ALIVE, 4 cœurs et 4 Go au total.</figcaption>
+</figure>
+
+<p><b>Deux limites de MapReduce corrigées par Spark.</b> (1) <i>Écriture disque entre chaque étape</i> : notre chaîne
+(dédoublonnage, filtres, agrégats, jointure, puis PageRank et composantes connexes, itératifs) deviendrait une suite de
+jobs relisant HDFS ; Spark garde les intermédiaires en mémoire (<code>cache</code>) et optimise la chaîne entière (DAG,
+Catalyst). (2) <i>Batch uniquement</i> : le tableau de bord conformité exige des fenêtres de 10 minutes sur Kafka ;
+Spark utilise le même moteur et la même API en batch, en streaming et pour les graphes.</p>
+
+<!-- ======================================================================= -->
+<h2 id="s4">2. Traitement batch avec SparkCore (RDD)</h2>
+
+<p>L'historique (50 000 événements JSON, <code>--mode file --n 50000</code>) est copié dans
+<code>lake/bronze/history/</code>. <code>part2_rdd.py</code> enchaîne
+<code>textFile → flatMap(json.loads) → filter(COMPLETED) → map(tx_id, e) → reduceByKey</code> (un seul COMPLETED par
+transaction, les doublons ont même <code>tx_id</code> et même <code>status</code>) <code>→ map(ville, montant) →
+reduceByKey / aggregateByKey</code> (somme et nombre en un passage, les deux variantes donnent le même résultat).</p>
+
+<div class="two">
+<table>
+  <tr><th>Ville</th><th class="n">Total (MAD)</th><th class="n">Nb tx</th><th class="n">Moy.</th></tr>
+  <tr><td>Casablanca</td><td class="n">1 407 078,93</td><td class="n">4 307</td><td class="n">326,70</td></tr>
+  <tr><td>Marrakech</td><td class="n">658 845,68</td><td class="n">1 841</td><td class="n">357,87</td></tr>
+  <tr><td>Rabat</td><td class="n">602 056,91</td><td class="n">2 070</td><td class="n">290,85</td></tr>
+  <tr><td>Fès</td><td class="n">478 364,80</td><td class="n">1 504</td><td class="n">318,06</td></tr>
+  <tr><td>Tanger</td><td class="n">455 598,54</td><td class="n">1 596</td><td class="n">285,46</td></tr>
+  <tr><td>5 autres villes</td><td class="n">1 064 924,38</td><td class="n">3 918</td><td class="n">271,80</td></tr>
+  <tr class="total"><td>Total</td><td class="n">4 666 869,24</td><td class="n">15 236</td><td class="n">306,31</td></tr>
+</table>
+<figure style="margin-top:0">
+  <img src="img/p2_dag5_dag.png" style="max-height:52mm">
+  <figcaption>Figure 2 — DAG du calcul « total par ville » : 3 stages. Top 5 commerçants (<code>takeOrdered</code>) :
+  M-279 (384), M-030 (287), M-083 (274), M-250 (272), M-232 (263).</figcaption>
+</figure>
+</div>
+
+<p><b>Transformations et actions.</b> <code>textFile</code>, <code>flatMap</code>, <code>filter</code>, <code>map</code>,
+<code>mapValues</code>, <code>cache</code> (étroites) et <code>reduceByKey</code>, <code>aggregateByKey</code> (larges)
+sont <i>lazy</i> : elles enrichissent le lineage. <code>count</code>, <code>collect</code>, <code>takeOrdered</code> sont
+des actions et soumettent chacune un job. Chaque <code>reduceByKey</code> impose un <b>shuffle</b> et crée une frontière
+de stage : les opérations étroites sont enchaînées en pipeline dans une même tâche. Le pré-agrégat local
+(<i>map-side combine</i>) réduit fortement le shuffle : 762 Ko pour le dédoublonnage (clé presque unique), mais
+seulement 661 octets pour l'agrégat par ville (10 villes × 2 partitions de sommes partielles), là où
+<code>groupByKey</code> aurait envoyé toutes les transactions sur le réseau.</p>
+
+<p><b>Tolérance aux pannes.</b> Un RDD ne stocke pas ses données mais la recette pour les recalculer
+(<code>toDebugString</code>). Si un executor disparaît, le driver ne recalcule que les partitions perdues, depuis
+MinIO ou les sorties de shuffle encore disponibles. Aucune réplication mémoire n'est nécessaire.</p>
+
+<!-- ======================================================================= -->
+<h2 id="s5">3. Spark SQL et DataFrames</h2>
+
+<p><code>part3_sql.py</code> lit l'historique avec des <code>StructType</code> explicites (pas de passe d'inférence,
+<code>event_time</code> en timestamp, <code>amount_mad</code> en double). <code>dropDuplicates(["tx_id","status"])</code>
+laisse 49 011 événements sur 50 000. Le total par ville est calculé en API DataFrame et en SQL
+(<code>createOrReplaceTempView</code>) : résultats identiques au tableau de la partie 2 et même plan physique, car les deux
+passent par Catalyst. La jointure P2M × commerçants (12 587 paiements) place l'e-commerce à Casablanca en tête
+(548 363,69 MAD). La couche Silver est écrite en Parquet partitionné par <code>city</code> (<i>partition pruning</i>).</p>
+
+<div class="two">
+<div>
+<table>
+  <tr><th>Mesure (médiane de 3 exécutions)</th><th class="n">Temps</th></tr>
+  <tr><td>UDF Python <code>amount_band</code></td><td class="n">1,71 s</td></tr>
+  <tr><td><code>when / otherwise</code> natif</td><td class="n">0,51 s (×3,4)</td></tr>
+  <tr><td>SortMergeJoin (broadcast désactivé)</td><td class="n">1,65 s</td></tr>
+  <tr><td>BroadcastHashJoin (défaut)</td><td class="n">1,16 s</td></tr>
+  <tr><td>« Total par ville » en RDD</td><td class="n">2,09 s</td></tr>
+  <tr><td>« Total par ville » en DataFrame</td><td class="n">1,21 s (×1,7)</td></tr>
+</table>
+<p><b>UDF ou expression native.</b> L'UDF est une boîte noire pour Catalyst : chaque ligne quitte le format binaire de
+Tungsten et part vers un processus Python (opérateur <code>BatchEvalPython</code>), ce qui casse le
+<i>whole-stage codegen</i> et empêche de pousser des filtres. <code>CASE WHEN</code> est compilé en bytecode JVM avec le
+reste du stage.</p>
+<p><b><code>explain(True)</code>.</b> Le plan <i>analysé</i> résout colonnes et types. Le plan <i>optimisé</i> fusionne
+les filtres <code>status = COMPLETED</code> et <code>type = P2M</code>, ajoute <code>isnotnull(payee_id)</code> et élague
+les colonnes. Le plan <i>physique</i> choisit un <b>BroadcastHashJoin</b> : le référentiel (300 lignes, 43 Ko) est sous
+<code>autoBroadcastJoinThreshold</code> (10 Mo), il est diffusé à chaque executor et les paiements ne sont jamais
+redistribués. Avec le seuil à -1, Catalyst choisit un <b>SortMergeJoin</b> : deux <code>Exchange hashpartitioning</code>
+(shuffles) puis deux <code>Sort</code>.</p>
+</div>
+<figure style="flex:.62;margin-top:0">
+  <img src="img/p3_sql_broadcast_join.png" style="max-height:92mm">
+  <figcaption>Figure 3 — Onglet SQL : <code>BroadcastExchange</code> des commerçants puis <code>BroadcastHashJoin</code> dans le même WholeStageCodegen que le filtre.</figcaption>
+</figure>
+</div>
+
+<table>
+  <tr><th></th><th>RDD</th><th>DataFrame</th><th>Dataset (Scala/Java)</th></tr>
+  <tr><td><b>Typage</b></td><td>objets opaques, sans schéma</td><td>schéma connu à l'exécution (<code>Row</code>)</td><td>typé à la compilation (case classes)</td></tr>
+  <tr><td><b>Optimisation</b></td><td>aucune, exécuté tel qu'écrit</td><td>Catalyst + Tungsten</td><td>Catalyst + Tungsten, lambdas opaques</td></tr>
+  <tr><td><b>En PySpark</b></td><td>chaque ligne passe par Python</td><td>exécution entièrement dans la JVM</td><td>indisponible</td></tr>
+</table>
+<p>Le gain de ×1,7 vient de là : le RDD désérialise chaque ligne JSON en dictionnaire Python et transporte ces
+dictionnaires lors du shuffle ; le DataFrame lit en binaire, ne garde que les colonnes utiles, filtre avant le shuffle et
+génère du code compact. En PySpark, le DataFrame est donc le bon choix par défaut.</p>
+
+<!-- ======================================================================= -->
+<h2 id="s6">4. Structured Streaming depuis Kafka</h2>
+
+<p>Le producteur publie 20 événements/s dans <code>transactions</code> et envoie, toutes les 60 s, un événement exactement
+15 minutes en retard (<code>--late-demo-every 60</code>). <code>part4_streaming.py</code> voit le flux comme une
+<b>table infinie</b> : chaque message devient une ligne <code>(key, value, topic, partition, offset, timestamp)</code>,
+et <code>from_json(value, TX_SCHEMA)</code> la transforme en colonnes typées. On écrit la requête comme sur une table
+statique ; Spark l'exécute de façon incrémentale (micro-batch toutes les 10 s, soit ~200 lignes par lot à 20 évts/s,
+traitées à 80–85 lignes/s). Cinq requêtes tournent en parallèle :</p>
+
+<table>
+  <tr><th>Requête</th><th>Sortie</th><th>Mode</th></tr>
+  <tr><td><code>p4_console_raw</code></td><td>flux brut typé → console</td><td>append</td></tr>
+  <tr><td><code>p4_bronze_raw</code></td><td>JSON brut inchangé → <code>lake/bronze/transactions_raw/ingest_date=…</code>, checkpoint dédié</td><td>append</td></tr>
+  <tr><td><code>p4_counts_city_status</code></td><td>nombre de transactions par ville et statut → console</td><td>complete</td></tr>
+  <tr><td><code>p4_watermark_5min</code></td><td>fenêtres de 5 min par ville, watermark de 10 min → console</td><td>update</td></tr>
+  <tr><td><code>p4_late_detector</code></td><td><code>foreachBatch</code> qui journalise les événements reçus &gt; 10 min après leur <code>event_time</code></td><td>—</td></tr>
+</table>
+
+<pre>Batch: 3   (p4_console_raw, extrait)
+|tx_id       |type|city      |channel|status    |amount_mad|event_time         |partition|offset|
+|TX-174270045|P2M |Rabat     |QR     |COMPLETED |50.48     |2026-12-16 13:20:19|0        |4415  |
+|TX-174270039|P2M |Casablanca|QR     |COMPLETED |521.92    |2026-12-16 13:20:19|0        |4416  |
+|TX-174270037|P2P |Marrakech |USSD   |COMPLETED |181.41    |2026-12-16 13:20:20|0        |4417  |</pre>
+
+<p><b>Micro-batch ou continu.</b> Avec <code>trigger(processingTime=…)</code>, Spark lit à chaque lot la plage d'offsets
+disponible, la traite comme un petit job batch puis la valide : latence de l'ordre de la seconde, garantie exactly-once
+et toutes les opérations (agrégations, jointures, watermark). <code>trigger(continuous="1 second")</code> descend à
+~1 ms avec des tâches longues, mais n'offre que l'at-least-once et seulement <code>map</code>/<code>filter</code> :
+inutilisable pour nos indicateurs. <b>Modes de sortie</b> : <i>append</i> n'émet que les lignes définitives,
+<i>update</i> les lignes modifiées depuis le dernier lot, <i>complete</i> toute la table résultat (agrégations seulement,
+état jamais purgé).</p>
+
+<p><b>Le watermark de 10 minutes.</b> Il vaut <code>max(event_time vu) − 10 min</code>. Extrait réel du journal
+(<code>results/part4_watermark_log_*.txt</code>) :</p>
+<pre>EVENEMENT TARDIF TX-174270204 INITIATED Agadir event_time=13:05:40 recu=13:20:40.6 <b>retard=900s</b>
+[progress] p4_watermark_5min batch=4 rows=136 watermark=2026-12-16T<b>13:10:43</b> state_rows=30 <b>dropped_by_watermark=3</b></pre>
+<p>À la réception, le watermark vaut 13:10:43. L'<code>event_time</code> de l'événement (13:05:40) lui est antérieur et sa
+fenêtre 13:05–13:10 est déjà finalisée, son état purgé : l'agrégation fenêtrée l'ignore et
+<code>numRowsDroppedByWatermark</code> augmente. L'événement reste en revanche dans <b>Bronze</b>, qui n'a pas de
+watermark : il peut être audité ou retraité en batch. En 5 minutes et demie, 127 événements sont arrivés avec plus de
+10 minutes de retard (entre 601 et 900 s : 6 événements de démonstration et des retards naturels du producteur) ; un retard inférieur à 10 minutes est
+encore intégré à sa fenêtre. Le seuil de 10 minutes est un compromis : plus grand, il accepte plus de retardataires mais
+retarde l'émission des fenêtres et grossit l'état en mémoire.</p>
+
+<!-- ======================================================================= -->
+<h2 id="s7">5. Pipeline de production Spark–Kafka</h2>
+
+<p><code>part5_pipeline.py</code> enchaîne quatre requêtes, chacune avec son checkpoint dans
+<code>lake/checkpoints/</code> :</p>
+<ul>
+  <li><b>Silver</b> : Kafka → <code>from_json</code> → <code>withWatermark("event_time","10 minutes")</code> +
+  <code>dropDuplicatesWithinWatermark(["tx_id","status"])</code> → jointure stream-static (broadcast, <i>left</i> car les
+  P2P n'ont pas de commerçant) avec le référentiel → <code>amount_band</code> → Parquet partitionné par
+  <code>city</code> et <code>event_date</code>. Sans watermark, <code>dropDuplicates</code> garderait un état jamais
+  purgé, car <code>event_time</code> ne fait pas partie des clés.</li>
+  <li><b>Gold</b>, calculé en relisant Silver en flux (données déjà dédoublonnées, chaîne rejouable couche par couche) :
+  <i>tumbling</i> 10 min par ville → table <b>Delta</b> <code>gold/kpi_city_10min</code> par <code>MERGE</code> dans
+  <code>foreachBatch</code> ; <i>sliding</i> 10 min / pas 5 min : taux de rejet = REJECTED / (COMPLETED + REJECTED) ;
+  <i>session</i> par <code>device_id</code> (inactivité 5 min).</li>
+</ul>
+
+<table>
+  <tr><th>Table Gold</th><th class="n">Lignes</th><th>Exemple</th></tr>
+  <tr><td>kpi_city_10min (Delta)</td><td class="n">88</td><td>Casablanca 13:10–13:20 : 3 198 évts, 992 validées, 91 rejets, 310 690,18 MAD</td></tr>
+  <tr><td>reject_rate_sliding</td><td class="n">124</td><td>13:05–13:15 : Casablanca 7,9 %, Oujda 9,6 %</td></tr>
+  <tr><td>device_sessions</td><td class="n">8 674</td><td>D-f00d42 : 18 comptes en une session de 21 min (médiane : 1)</td></tr>
+</table>
+<figure>
+  <img src="img/p5_streaming_queries.png" style="width:92%">
+  <figcaption>Figure 4 — Onglet Structured Streaming (History Server) après la reprise : 3 requêtes Gold et la requête Silver (dernier lot : 51).</figcaption>
+</figure>
+<div>
+<pre>mc ls --recursive local/lake/   (objets par dossier)
+bronze/history                      1
+bronze/transactions_raw            44   (ingest_date=…)
+silver/transactions_history        61   (city=…)
+silver/transactions_clean       3 092   (city=…/event_date=…)
+gold/kpi_city_10min                44   (Delta + _delta_log)
+gold/reject_rate_sliding          102
+gold/device_sessions              211
+gold/graph_model | graphx | graph_analysis | graph_metrics
+checkpoints/silver_transactions_clean 443  (offsets, commits, state)
+reference/merchants.json            1</pre>
+<pre>DESCRIBE HISTORY gold/kpi_city_10min  (extrait)
+|version|timestamp          |operation|
+|     17|2026-12-16 14:14:42|    MERGE|
+|     16|2026-12-16 14:14:11|    MERGE|
+|    ...|        ...        |      ...|
+|      5|2026-12-16 14:04:25|    MERGE|  &lt;- dernier MERGE avant l'arrêt
+|      4|2026-12-16 14:04:15|    MERGE|
+|      1|2026-12-16 13:19:21|    MERGE|
+|      0|2026-12-16 13:13:28|    WRITE|  &lt;- création (26 lignes)</pre>
+</div>
+
+<p>Les fenêtres <i>sliding</i> et <i>session</i> sont en mode append : elles ne sont émises qu'une fois closes par le
+watermark (premières lignes après ~20 min de flux). La table Delta est mise à jour à chaque lot.</p>
+
+<h3 id="s8">5.1 Reprise après arrêt et exactly-once</h3>
+<p>Protocole : le pipeline tourne 55 min, il est arrêté proprement (signal d'interruption, équivalent de Ctrl+C) à 14:05
+pendant que le producteur continue ; il est relancé à 14:08 avec la même commande, puis arrêté après rattrapage. Le
+MERGE Gold en cours au moment de l'arrêt est annulé : ce lot n'est pas validé et sera rejoué.</p>
+
+<pre>checkpoints/silver_transactions_clean/offsets/32  (dernier lot validé avant l'arrêt)
+{"transactions":{"2":19402,"1":19326,"0":19979}}
+1er lot après la relance :
+[progress] p5_silver batch=33  offsets {'2': 19402, '1': 19326, '0': 19979} -> {'2': 19540, '1': 19445, '0': 20122}</pre>
+
+<div class="two">
+<div>
+<table>
+  <tr><th>part5_verify.py</th><th class="n">Avant relance</th><th class="n">Après rattrapage</th></tr>
+  <tr><td>Dernier lot validé</td><td class="n">32</td><td class="n">51</td></tr>
+  <tr><td>Messages Kafka jusqu'au checkpoint</td><td class="n">58 707</td><td class="n">71 107</td></tr>
+  <tr><td>dont doublons injectés</td><td class="n">704</td><td class="n">921</td></tr>
+  <tr><td>Lignes Silver</td><td class="n">57 729</td><td class="n">69 732</td></tr>
+  <tr><td>Doublons dans Silver</td><td class="n ok">0</td><td class="n ok">0</td></tr>
+  <tr><td>Écartés par le watermark (&gt; 10 min)</td><td class="n">274</td><td class="n">454</td></tr>
+  <tr><td>Pertes inexpliquées</td><td class="n ok">0</td><td class="n ok">0</td></tr>
+  <tr><td>Versions de la table Delta</td><td class="n">6</td><td class="n">18</td></tr>
+  <tr><td>LAG de <code>sahlpay-silver-monitor</code></td><td class="n">≈ 1 340–1 390 / partition</td><td class="n">≈ 40–55 / partition</td></tr>
+</table>
+</div>
+<div>
+<p>Le premier lot après redémarrage repart exactement de l'<code>endOffset</code> du lot 32. Les comptes sont exacts
+(57 729 = 58 707 − 704 − 274) et la vérification relit Kafka jusqu'aux offsets du checkpoint pour prouver qu'il ne
+manque que les événements écartés volontairement par le watermark.</p>
+<p><b>Offsets Kafka.</b> La source Kafka de Spark ne commite pas ses offsets dans Kafka : elle lit avec
+<code>assign()</code> des plages décidées par le driver, la référence est le checkpoint. Un
+<code>StreamingQueryListener</code> recopie donc les offsets de fin de chaque lot Silver dans le groupe
+<code>sahlpay-silver-monitor</code>, visible avec <code>kafka-consumer-groups.sh --describe</code> : le LAG grimpe
+pendant l'arrêt puis revient à un lot après la relance.</p>
+</div>
+</div>
+
+<p><b>Pourquoi exactly-once de bout en bout.</b> (1) <i>Source rejouable</i> : Kafka conserve les messages et Spark peut
+relire n'importe quelle plage d'offsets. (2) <i>Checkpoint (WAL)</i> : avant chaque lot, Spark écrit dans
+<code>offsets/N</code> la plage à traiter, et <code>commits/N</code> après réussite ; l'état du dédoublonnage et des
+agrégats est versionné dans <code>state/</code>. Un lot présent dans <code>offsets</code> mais absent de
+<code>commits</code> est rejoué avec la même plage. (3) <i>Sink idempotent ou transactionnel</i> : le sink Parquet ne rend
+visibles que les fichiers inscrits dans <code>_spark_metadata/N</code> ; Delta est transactionnel (<code>_delta_log</code>)
+et notre <code>MERGE</code> sur <code>(window_start, city)</code> réécrit des valeurs absolues, donc rejouer un lot donne le
+même résultat. Le sink <b>console</b>, lui, affiche sans journal ni transaction : un lot rejoué est réaffiché. Il n'est
+qu'at-least-once et réservé au débogage.</p>
+
+<p class="note"><b>Observation.</b> Le cluster tournait sur un poste où Docker disposait de 12,5 Go partagés avec
+d'autres projets. Quand la mémoire libre est tombée à 0,3 Go, un lot de la requête tumbling (MERGE Delta) a pris
+38 minutes : avec 2 cœurs pour 4 requêtes avec état, Gold prend du retard sur Silver. Le rattrapage s'est fait sans
+perte grâce au checkpoint, mais en production il faudrait plus de cœurs par application ou séparer Silver et Gold.</p>
+
+<!-- ======================================================================= -->
+<h2 id="s9">6. Analyse de graphes (GraphFrames et GraphX)</h2>
+
+<p><b>Modèle.</b> Le graphe est construit depuis Silver (historique + flux, 118 743 événements). Sommets : comptes
+<code>W-…</code> (5 035), appareils <code>D-…</code> (5 236), commerçants <code>M-…</code> (300, avec nom, ville,
+catégorie). Arêtes agrégées (nombre et montant) : <code>USES_DEVICE</code> compte → appareil (5 421 arêtes, issues des
+événements INITIATED : une tentative même rejetée prouve l'usage de l'appareil), <code>PAYS</code> compte → commerçant
+(22 872, P2M validés), <code>TRANSFERS_TO</code> compte → compte (2 638, P2P validés). Les arêtes orphelines sont exclues
+par semi-jointure sur les sommets, et un contrôle vérifie qu'il en reste <b>0</b>.</p>
+
+<p><b>GraphFrames (PySpark).</b> Les motifs <code>find()</code> sont cherchés sur des sous-graphes pour limiter
+l'explosion des jointures. <code>(a)-[]->(d); (b)-[]->(d)</code> sur <code>USES_DEVICE</code> : 160 appareils partagés
+par au moins 2 comptes, dont D-f00d42 (24 comptes), le suivant n'en ayant que 4.
+<code>(a)-[]->(b); (b)-[]->(c); (c)-[]->(a)</code> sur <code>TRANSFERS_TO</code>, avec <code>a.id &lt; b.id AND a.id &lt; c.id</code>
+pour ne garder qu'une rotation : 3 cycles. Chaînes compte → compte → commerçant : 11 091. <code>inDegrees</code> :
+W-92002 reçoit de 109 comptes distincts (montant moyen 30,69 MAD), W-92001 de 88 (29,18 MAD) ; aucun autre compte ne
+dépasse 4.</p>
+
+<p><b>GraphX (Scala).</b> Les identifiants deviennent des <code>VertexId</code> Long par <code>zipWithIndex</code> sur les
+identifiants triés (déterministe), puis <code>Graph(verticesRDD, edgesRDD)</code> : 10 571 sommets et 30 931 arêtes.
+Sur le sous-graphe des virements : <code>degrees</code>, <code>connectedComponents</code> (plus grande composante :
+1 306 comptes) et <code>pageRank(0.0001)</code> (W-92002 : 76,0, W-92001 : 54,0, membres des anneaux : 4,65, et au plus
+5,1 pour tous les autres comptes). <code>connectedComponents</code> sur comptes–appareils isole une composante de
+25 sommets autour de D-f00d42.</p>
+
+<table>
+  <tr><th></th><th>GraphFrames</th><th>GraphX</th></tr>
+  <tr><td><b>API</b></td><td>DataFrames, Python et Scala, motifs déclaratifs <code>find()</code></td><td>RDD, Scala uniquement, Pregel / <code>aggregateMessages</code></td></tr>
+  <tr><td><b>Identifiants</b></td><td>quelconques (chaînes)</td><td><code>VertexId</code> Long obligatoire (mapping à construire)</td></tr>
+  <tr><td><b>Optimisation</b></td><td>Catalyst : les motifs deviennent des jointures</td><td>pas d'optimiseur, itérations sur RDD en cache</td></tr>
+  <tr><td><b>Mesures</b></td><td>degrés 4,3 s ; motif appareil 5,4 s ; cycles 3,9 s</td><td>degrés 1,1 s ; CC 7,5 s ; PageRank 9,7 s</td></tr>
+</table>
+<p>Les degrés entrants et sortants sont <b>identiques pour les 5 035 comptes</b> (0 écart) : c'est le même graphe vu par deux
+API. GraphX calcule les degrés plus vite (RDD déjà construits et en cache) ; GraphFrames paie le coût fixe des
+jointures Catalyst mais exprime les motifs en une ligne.</p>
+
+<h3 id="s10">6.1 Seuils, cas inhabituels et évaluation</h3>
+<div class="two">
+<table>
+  <tr><th>Règle</th><th>Seuil et justification</th><th class="n">Signalés</th><th class="n">Vrais pos.</th></tr>
+  <tr><td>Appareil partagé</td><td>≥ 5 comptes : un téléphone familial partagé par 2 ou 3 comptes reste normal</td><td class="n">1</td><td class="n">1 (24/24 comptes)</td></tr>
+  <tr><td>Compte collecteur</td><td>≥ 20 émetteurs <b>et</b> moyenne ≤ 100 MAD : schéma de « mule »</td><td class="n">2</td><td class="n">2</td></tr>
+  <tr><td>Composante comptes–appareils</td><td>≥ 8 sommets : grappe d'identités liées</td><td class="n">1</td><td class="n">1</td></tr>
+  <tr><td>Cycle de virements</td><td>longueur 3 : aller-retour sans finalité économique</td><td class="n">3</td><td class="n">3 (3/3 anneaux)</td></tr>
+  <tr class="total"><td>Total</td><td></td><td class="n">7</td><td class="n">7 · 0 faux positif</td></tr>
+</table>
+<p style="flex:.7">Les cas sont exportés dans <code>gold/graph_analysis/anomaly_type=…/</code> avec l'entité, la mesure, le seuil
+et la raison. Les seuils séparent nettement les scénarios injectés du reste : 24 comptes contre 4 au plus pour un
+appareil normal, 88 à 109 émetteurs contre 4. Les 3 anneaux ont fait circuler 327 711 MAD ; les 195 comptes liés aux
+collecteurs ont émis 364 835 MAD.</p>
+</div>
+
+<figure>
+  <img src="img/part6_suspicious_subgraph.png" style="max-height:62mm">
+  <figcaption>Figure 5 — Sous-graphes suspects : appareil partagé D-f00d42, anneau W-91001 → W-91002 → W-91003, compte collecteur W-92001.</figcaption>
+</figure>
+
+<p><b>Interprétation et limites.</b> Un degré ou un PageRank élevé décrit une <i>position</i> dans le réseau, pas une
+intention : un commerçant populaire ou un compte qui collecte les parts d'une colocation aurait un profil proche. Ces
+cas alimentent une file d'investigation pour la conformité, pas un blocage automatique. Le graphe est agrégé sur toute
+la période : il ne voit ni la vitesse ni l'ordre des virements (un cycle peut s'étaler sur des semaines). Les seuils sont
+calibrés sur des données simulées, où les fraudes sont très marquées, et la recherche de cycles ne couvre que la
+longueur 3.</p>
+
+<h2 id="s11">7. Tableau de bord conformité</h2>
+<p>Le sujet demande que les indicateurs soient « consultables dans un tableau de bord conformité ». Nous avons ajouté une
+interface web (<code>tableau_de_bord/server.py</code> et <code>dashboard.html</code>, port 8501) qui lit la couche Gold
+<b>directement dans MinIO</b>, sans passer par Spark ni par PostgreSQL : la base transactionnelle n'est jamais sollicitée.
+Le serveur Python (PyArrow) relit toutes les 10 s la table Delta <code>kpi_city_10min</code> en rejouant son journal
+<code>_delta_log</code> (dernier checkpoint puis commits JSON), ce qui donne exactement les fichiers de la version courante
+après les MERGE. Les tables <code>reject_rate_sliding</code> et <code>device_sessions</code>, écrites en <i>append</i>, sont
+lues de façon incrémentale : seuls les nouveaux fichiers Parquet sont téléchargés. La page se rafraîchit toutes les 5 s.</p>
+<div class="two">
+<ul>
+<li><b>Bandeau d'indicateurs</b> : événements publiés, numéro et débit du dernier micro-batch Silver, transactions et
+montant agrégés, taux de rejet global, nombre de structures inhabituelles.</li>
+<li><b>Fenêtre tumbling</b> : événements et rejets par tranche de 10 min ; <b>montant encaissé par ville</b>.</li>
+<li><b>Fenêtre sliding</b> : taux de rejet par ville sur la dernière fenêtre close, en orange au-delà de 8 % et en rouge
+au-delà de 10 %.</li>
+</ul>
+<ul>
+<li><b>Alertes conformité</b> : les 7 cas de <code>gold/graph_analysis</code> avec leur motif, la valeur mesurée face au
+seuil et l'indication « scénario injecté » (vérité terrain).</li>
+<li><b>Fenêtre session</b> : appareils utilisés par le plus de comptes (D-f00d42 en tête).</li>
+<li><b>Supervision</b> : batch, lignes, débit et watermark de chaque requête Structured Streaming.</li>
+</ul>
+</div>
+<figure>
+  <img src="img/dashboard.png" style="max-height:128mm">
+  <figcaption>Figure 6 — Tableau de bord conformité pendant la démonstration : les indicateurs évoluent en continu au fil des micro-batches.</figcaption>
+</figure>
+<p>Le tableau de bord ne fait qu'afficher : il ne bloque aucune transaction. Les alertes sont des signaux à investiguer
+par l'équipe conformité, cohérents avec la limite rappelée en partie 6.</p>
+
+<h2 id="s12">Conclusion</h2>
+<p>La plateforme couvre la chaîne complète : ingestion Kafka à 20 évts/s, Bronze brut rejouable, Silver dédoublonné et
+enrichi, indicateurs Gold par fenêtres (tumbling, sliding, session) en Delta Lake, et détection de structures suspectes
+par graphes. La reprise après arrêt a été vérifiée de bout en bout : 0 doublon et 0 perte inexpliquée, seuls les
+événements de plus de 10 minutes de retard étant écartés par conception. Les quatre scénarios de fraude injectés sont
+retrouvés sans faux positif. Pistes : Schema Registry (Avro) pour contrôler le format des messages, producteur Kafka
+idempotent, alertes temps réel sur le taux de rejet, graphes temporels (vitesse des virements, cycles plus longs) et
+dimensionnement du cluster pour séparer les requêtes Silver et Gold.</p>
+
+<div class="note"><b>Reproduire :</b> <code>docker compose up -d</code>, puis
+<code>docker compose exec jupyter spark-submit /home/work/jobs/partN_….py</code> (détails et ordre dans le
+<code>README.md</code>). Les mesures sont écrites dans <code>results/</code> ; les DAG et l'onglet Structured Streaming
+sont consultables sur le History Server (port 18080).</div>
+
+</body>
+</html>
